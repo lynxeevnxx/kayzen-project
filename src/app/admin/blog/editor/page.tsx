@@ -6,6 +6,7 @@ import Link from "next/link";
 import Image from "next/image";
 import Header from "@/components/Header";
 import ImageUploadInput from "@/components/ImageUploadInput";
+import RichTextEditor from "@/components/RichTextEditor";
 
 function BlogEditorContent() {
   const router = useRouter();
@@ -35,7 +36,7 @@ function BlogEditorContent() {
           const data = await res.json();
           if (data.blogs) {
             const found = data.blogs.find((b: any) => b.id === editId);
-            if (found) setBlogForm(found);
+            if (found) setBlogForm({ ...found, content: found.content || "" });
           }
         } catch (e) {
           console.error("Fetch blog editor error:", e);
@@ -49,6 +50,15 @@ function BlogEditorContent() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    // Tombol simpan di header berada di luar <form>, jadi validasi wajib dicek manual.
+    if (!blogForm.title.trim()) {
+      alert("Judul artikel wajib diisi");
+      return;
+    }
+    if (!/<img/i.test(blogForm.content) && !blogForm.content.replace(/<[^>]*>|&nbsp;/g, "").trim()) {
+      alert("Isi artikel masih kosong");
+      return;
+    }
     setLoading(true);
     try {
       const method = editId ? "PUT" : "POST";
@@ -122,27 +132,12 @@ function BlogEditorContent() {
               </div>
 
               <div>
-                <div className="flex items-center justify-between mb-2">
-                  <label className="text-xs font-bold uppercase tracking-wider text-brand-muted">Isi Konten Artikel</label>
-                  <span className="text-[10px] text-brand-purple font-semibold">Toolbar Pengolah Teks</span>
-                </div>
+                <label className="text-xs font-bold uppercase tracking-wider text-brand-muted block mb-2">Isi Konten Artikel</label>
 
-                <div className="flex flex-wrap items-center gap-2 p-2.5 rounded-t-xl bg-white/10 border border-white/10 border-b-0 text-xs font-bold">
-                  <button type="button" onClick={() => setBlogForm({ ...blogForm, content: blogForm.content + "<h3>Judul Bagian</h3>\n" })} className="px-3 py-1.5 bg-brand-purple/40 rounded hover:bg-brand-purple/60">+ H3 Sub-Judul</button>
-                  <button type="button" onClick={() => setBlogForm({ ...blogForm, content: blogForm.content + "<p>Tulis paragraf di sini...</p>\n" })} className="px-3 py-1.5 bg-brand-primary/40 rounded hover:bg-brand-primary/60">+ Paragraf</button>
-                  <button type="button" onClick={() => setBlogForm({ ...blogForm, content: blogForm.content + "<strong>Teks Tebal</strong>" })} className="px-3 py-1.5 bg-white/20 rounded font-black">B</button>
-                  <button type="button" onClick={() => setBlogForm({ ...blogForm, content: blogForm.content + "<em>Teks Miring</em>" })} className="px-3 py-1.5 bg-white/20 rounded italic">I</button>
-                  <button type="button" onClick={() => setBlogForm({ ...blogForm, content: blogForm.content + "<blockquote>Kutipan penting...</blockquote>\n" })} className="px-3 py-1.5 bg-amber-500/40 rounded">+ Quote</button>
-                  <button type="button" onClick={() => setBlogForm({ ...blogForm, content: blogForm.content + "<ul>\n  <li>Poin 1</li>\n  <li>Poin 2</li>\n</ul>\n" })} className="px-3 py-1.5 bg-emerald-500/40 rounded">+ List Poin</button>
-                </div>
-
-                <textarea
-                  rows={14}
-                  required
-                  placeholder="Ketik isi artikel blog lengkap di sini. Gunakan tombol toolbar di atas untuk menambahkan sub-judul, paragraf, dan poin..."
+                <RichTextEditor
                   value={blogForm.content}
-                  onChange={(e) => setBlogForm({ ...blogForm, content: e.target.value })}
-                  className="w-full p-4 rounded-b-xl border border-white/10 bg-white/5 text-xs font-mono leading-relaxed focus:outline-none focus:border-brand-purple"
+                  onChange={(html) => setBlogForm((prev) => ({ ...prev, content: html }))}
+                  placeholder="Ketik isi artikel di sini. Pilih teks lalu klik Sub-Judul / B / I, atau klik + Gambar untuk menyisipkan gambar di posisi kursor."
                 />
               </div>
             </div>

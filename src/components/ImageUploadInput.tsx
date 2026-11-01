@@ -3,7 +3,35 @@
 import { useState, useRef } from "react";
 import Image from "next/image";
 
-const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif", "image/svg+xml"];
+export const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif", "image/svg+xml"];
+
+// Dipakai bersama oleh input cover/logo dan editor isi artikel (gambar di dalam artikel).
+export async function uploadImageFile(file: File, maxSizeMB = 10): Promise<string> {
+  if (file.size > maxSizeMB * 1024 * 1024) {
+    const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
+    throw new Error(`❌ Ukuran file (${sizeMB} MB) melebihi batas maksimal ${maxSizeMB} MB!`);
+  }
+
+  if (!ACCEPTED_TYPES.includes(file.type)) {
+    throw new Error("❌ File harus berupa format gambar (JPG, PNG, WEBP, GIF, AVIF, SVG).");
+  }
+
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const res = await fetch("/api/admin/upload", {
+    method: "POST",
+    body: formData,
+  });
+
+  // Respons non-JSON (mis. 413 dari server/proxy karena file terlalu besar) jangan sampai jadi error parsing.
+  const data = await res.json().catch(() => ({ message: `Upload gagal (HTTP ${res.status})` }));
+  if (!res.ok) {
+    throw new Error(data.message || "Gagal mengupload gambar");
+  }
+
+  return data.url as string;
+}
 
 // Hanya URL https:// atau path lokal (/...) yang aman dirender next/image di produksi.
 function isValidImageUrl(url: string) {
@@ -37,41 +65,14 @@ export default function ImageUploadInput({
   const [urlDraft, setUrlDraft] = useState(value);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const MAX_BYTES = maxSizeMB * 1024 * 1024;
-
   const handleFile = async (file: File) => {
     setErrorMsg("");
-
-    if (file.size > MAX_BYTES) {
-      const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
-      setErrorMsg(`❌ Ukuran file (${sizeMB} MB) melebihi batas maksimal ${maxSizeMB} MB!`);
-      return;
-    }
-
-    if (!ACCEPTED_TYPES.includes(file.type)) {
-      setErrorMsg("❌ File harus berupa format gambar (JPG, PNG, WEBP, GIF, AVIF, SVG).");
-      return;
-    }
-
     setUploading(true);
 
     try {
-      const formData = new FormData();
-      formData.append("file", file);
-
-      const res = await fetch("/api/admin/upload", {
-        method: "POST",
-        body: formData,
-      });
-
-      // Respons non-JSON (mis. 413 dari server/proxy karena file terlalu besar) jangan sampai jadi error parsing.
-      const data = await res.json().catch(() => ({ message: `Upload gagal (HTTP ${res.status})` }));
-      if (!res.ok) {
-        throw new Error(data.message || "Gagal mengupload gambar");
-      }
-
-      onChange(data.url);
-      setUrlDraft(data.url);
+      const url = await uploadImageFile(file, maxSizeMB);
+      onChange(url);
+      setUrlDraft(url);
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : "Gagal mengupload gambar");
     } finally {

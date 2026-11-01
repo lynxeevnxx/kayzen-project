@@ -467,6 +467,19 @@ export default function BlogDetailPage({ params }: { params: Promise<{ slug: str
               margin-bottom: 0.5rem;
               font-size: 0.95rem;
             }
+            .blog-prose ol {
+              list-style-type: decimal;
+              padding-left: 1.5rem;
+              margin-bottom: 1.25rem;
+            }
+            .blog-prose img {
+              display: block;
+              max-width: 100%;
+              height: auto;
+              margin: 1.5rem auto;
+              border-radius: 1rem;
+              border: 1px solid ${isDarkMode ? "rgba(255,255,255,0.1)" : "#e5e7eb"};
+            }
           `}</style>
           
           <div className="blog-prose" dangerouslySetInnerHTML={{ __html: displayBlog.content }} />
