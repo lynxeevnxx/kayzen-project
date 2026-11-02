@@ -54,6 +54,10 @@ export default function Home({ initialTab }: { initialTab?: Tab }) {
   const [dbTeam, setDbTeam] = useState<any[]>([]);
   // Hanya partner yang punya logo yang tampil di marquee "Mitra & Kolaborator".
   const partnerLogos = dbPartners.filter((p) => p.logo || p.image);
+  // Gambar hero Kemitraan diambil acak dari gambar mitra di CMS (dipilih sekali tiap halaman dimuat).
+  const [heroPartnerIdx, setHeroPartnerIdx] = useState(0);
+  const [partnersLoaded, setPartnersLoaded] = useState(false);
+  const heroPartner = partnerLogos[heroPartnerIdx] || partnerLogos[0];
 
   useEffect(() => {
     const fetchLiveContent = async () => {
@@ -77,11 +81,17 @@ export default function Home({ initialTab }: { initialTab?: Tab }) {
         if (cData.contests) setDbContests(cData.contests);
         if (prgData.programs) setDbPrograms(prgData.programs);
         if (bData.blogs) setDbBlogs(bData.blogs);
-        if (pData.partners) setDbPartners(pData.partners);
+        if (pData.partners) {
+          setDbPartners(pData.partners);
+          const withImage = pData.partners.filter((p: any) => p.logo || p.image).length;
+          if (withImage > 0) setHeroPartnerIdx(Math.floor(Math.random() * withImage));
+        }
         if (tData.testimonials) setDbTestimonials(tData.testimonials);
         if (tmData.teamMembers) setDbTeam(tmData.teamMembers);
       } catch (err) {
         console.error("Fetch live content error:", err);
+      } finally {
+        setPartnersLoaded(true);
       }
     };
     fetchLiveContent();
@@ -1600,13 +1610,21 @@ export default function Home({ initialTab }: { initialTab?: Tab }) {
                     <div className={`relative w-full h-full border rounded-3xl overflow-hidden shadow-2xl ${
                       isDarkMode ? "border-white/10 bg-brand-card shadow-black/60" : "border-gray-200 bg-white shadow-gray-200"
                     }`}>
-                      <Image
-                        src="https://images.unsplash.com/photo-1516880711640-ef7db81be3e1?auto=format&fit=crop&w=800&q=80"
-                        alt="Partnership handshake"
-                        fill
-                        priority
-                        className="object-cover"
-                      />
+                      {/* Tunggu data mitra dulu supaya gambar cadangan tidak sempat berkedip */}
+                      {(heroPartner || partnersLoaded) && (
+                        <Image
+                          src={
+                            heroPartner
+                              ? heroPartner.logo || heroPartner.image
+                              : "https://images.unsplash.com/photo-1516880711640-ef7db81be3e1?auto=format&fit=crop&w=800&q=80"
+                          }
+                          alt={heroPartner ? heroPartner.name : "Kolaborasi Kayzen Academia"}
+                          fill
+                          priority
+                          sizes="(min-width: 1024px) 40vw, 100vw"
+                          className="object-cover"
+                        />
+                      )}
                     </div>
                   </div>
                 </div>
