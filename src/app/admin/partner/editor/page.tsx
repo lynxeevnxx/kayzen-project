@@ -28,7 +28,7 @@ function PartnerEditorContent() {
     id: "",
     name: "",
     category: "Universitas",
-    logo: "https://images.unsplash.com/photo-1592280771190-3e2e4d571952?auto=format&fit=crop&w=300&q=80",
+    logo: "",
     status: "active",
   });
 

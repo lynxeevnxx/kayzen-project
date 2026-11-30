@@ -1613,11 +1613,7 @@ export default function Home({ initialTab }: { initialTab?: Tab }) {
                       {/* Tunggu data mitra dulu supaya gambar cadangan tidak sempat berkedip */}
                       {(heroPartner || partnersLoaded) && (
                         <Image
-                          src={
-                            heroPartner
-                              ? heroPartner.logo || heroPartner.image
-                              : "https://images.unsplash.com/photo-1516880711640-ef7db81be3e1?auto=format&fit=crop&w=800&q=80"
-                          }
+                          src={heroPartner ? heroPartner.logo || heroPartner.image : "/kemitraan_vector.png"}
                           alt={heroPartner ? heroPartner.name : "Kolaborasi Kayzen Academia"}
                           fill
                           priority
